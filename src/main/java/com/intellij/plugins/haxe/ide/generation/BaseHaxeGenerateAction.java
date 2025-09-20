@@ -19,8 +19,10 @@ package com.intellij.plugins.haxe.ide.generation;
 
 import com.intellij.openapi.actionSystem.*;
 import com.intellij.openapi.editor.Editor;
+import com.intellij.openapi.fileEditor.FileDocumentManager;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.Pair;
+import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.plugins.haxe.lang.psi.HaxeClass;
 import com.intellij.psi.PsiFile;
 import com.intellij.psi.PsiManager;
@@ -45,9 +47,15 @@ public abstract class BaseHaxeGenerateAction extends AnAction {
     Editor editor = e.getData(PlatformDataKeys.EDITOR);
     PsiFile psiFile = e.getData(LangDataKeys.PSI_FILE);
 
-    //TODO getData for PSI_FILE does not seem to work anymore?
-    if (psiFile == null && editor != null) {
-      psiFile = PsiManager.getInstance(project).findFile(editor.getVirtualFile());
+    // TODO: getData for PSI_FILE may return null in some contexts (e.g., Search Everywhere updates)
+    if (psiFile == null) {
+      VirtualFile vFile = e.getData(CommonDataKeys.VIRTUAL_FILE);
+      if (vFile == null && editor != null) {
+        vFile = FileDocumentManager.getInstance().getFile(editor.getDocument());
+      }
+      if (vFile != null) {
+        psiFile = PsiManager.getInstance(project).findFile(vFile);
+      }
     }
 
     return Pair.create(editor, psiFile);
@@ -67,7 +75,7 @@ public abstract class BaseHaxeGenerateAction extends AnAction {
     final PsiFile psiFile = editorAndPsiFile.second;
 
     final int caretOffset = editor == null ? -1 : editor.getCaretModel().getOffset();
-    final boolean inClass = psiFile != null && PsiTreeUtil.getParentOfType(psiFile.findElementAt(caretOffset), HaxeClass.class) != null;
+    final boolean inClass = psiFile != null && caretOffset >= 0 && PsiTreeUtil.getParentOfType(psiFile.findElementAt(caretOffset), HaxeClass.class) != null;
 
     e.getPresentation().setEnabled(inClass);
     e.getPresentation().setVisible(inClass);
