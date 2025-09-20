@@ -7,6 +7,8 @@ import org.jetbrains.intellij.platform.gradle.TestFrameworkType
 import org.jetbrains.intellij.platform.gradle.extensions.IntelliJPlatformExtension
 import org.jetbrains.intellij.platform.gradle.models.ProductRelease
 import org.jetbrains.intellij.platform.gradle.tasks.VerifyPluginTask
+import java.text.SimpleDateFormat
+import java.util.Date
 
 fun properties(key: String) = providers.gradleProperty(key)
 fun environment(key: String) = providers.environmentVariable(key)
@@ -290,7 +292,9 @@ tasks {
 
     buildPlugin {
         val oldName = archiveBaseName.get() + "-" + archiveVersion.get() + ".zip"
-        val newName = "intellij-haxe-" + properties("platformVersion").get() + ".zip"
+        // Append current date-time in YYYYMMDDHHMM format to the file name
+        val timestamp = SimpleDateFormat("yyyyMMddHHmm").format(Date())
+        val newName = "intellij-haxe-" + properties("platformVersion").get() + "-" + timestamp + ".zip"
 
         outputs.upToDateWhen {
             file("${project.rootDir}/" + newName).exists()
